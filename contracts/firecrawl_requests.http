@@ -1,0 +1,60 @@
+@firecrawl = http://127.0.0.1:3002
+@app = http://localhost:8088
+
+### Firecrawl readiness
+GET {{firecrawl}}/v0/health/readiness
+X-Crawler-Console-Debug: 1
+
+### Direct Firecrawl scrape — diagnostics only
+POST {{firecrawl}}/v2/scrape
+Content-Type: application/json
+X-Crawler-Console-Debug: 1
+
+{
+  "url": "https://example.com",
+  "formats": ["markdown", "links"],
+  "onlyMainContent": true,
+  "timeout": 60000,
+  "maxAge": 300000
+}
+
+### App health
+GET {{app}}/api/health
+
+### App scrape
+POST {{app}}/api/scrape
+Content-Type: application/json
+
+{
+  "url": "https://example.com",
+  "formats": ["markdown", "links"],
+  "onlyMainContent": true,
+  "timeoutMs": 60000,
+  "maxAgeMs": 300000
+}
+
+### App map
+POST {{app}}/api/map
+Content-Type: application/json
+
+{
+  "url": "https://example.com",
+  "limit": 100
+}
+
+### App crawl start
+POST {{app}}/api/crawls
+Content-Type: application/json
+
+{
+  "url": "https://example.com",
+  "limit": 3,
+  "maxDiscoveryDepth": 1,
+  "maxConcurrency": 1,
+  "includePaths": [],
+  "excludePaths": [],
+  "onlyMainContent": true
+}
+
+### Replace ID after starting
+GET {{app}}/api/crawls/REPLACE_WITH_JOB_ID

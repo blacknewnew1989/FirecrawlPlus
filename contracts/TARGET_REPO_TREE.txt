@@ -1,0 +1,43 @@
+.
+├── AGENTS.md
+├── README.md
+├── README_FIRST.md
+├── START_PROMPT.txt
+├── .env.example
+├── .gitignore
+├── DELIVERY_REPORT.md
+├── docs/
+├── contracts/
+├── coordination/
+├── agents/
+├── handoffs/
+│   ├── A1.md
+│   ├── A2.md
+│   ├── A3.md
+│   └── A4.md
+├── src/
+│   ├── backend/
+│   │   ├── CrawlerConsole.sln
+│   │   ├── CrawlerConsole.Api/
+│   │   └── CrawlerConsole.Api.Tests/
+│   └── frontend/
+│       ├── src/
+│       ├── package.json
+│       ├── package-lock.json
+│       ├── nginx.conf
+│       └── Dockerfile
+├── infra/
+│   ├── docker-compose.app.yml
+│   └── firecrawl.override.yml
+├── scripts/
+│   ├── bootstrap-firecrawl.sh
+│   ├── up.sh
+│   ├── down.sh
+│   ├── logs.sh
+│   └── smoke-test.sh
+└── tests/
+    └── e2e/
+
+# Runtime only; must be gitignored
+.vendor/
+└── firecrawl/  # exact tag v2.11.162

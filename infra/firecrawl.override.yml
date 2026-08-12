@@ -1,0 +1,153 @@
+services:
+  playwright-service:
+    # Resolve through the local DoH bridge below. Direct DNS can be blocked or
+    # rewritten by the host network even when HTTPS remains usable.
+    dns:
+      - ${FIRECRAWL_DOH_PROXY_IP:-172.30.53.53}
+    environment:
+      ALLOW_LOCAL_WEBHOOKS: "false"
+    # The image already contains the compiled entrypoint. Calling `pnpm start`
+    # through Corepack can attempt a registry download again at runtime, making
+    # an otherwise self-contained image fail during transient DNS outages.
+    command:
+      - node
+      - dist/api.js
+    depends_on:
+      firecrawl-doh-proxy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/health').then(response => {
+            if (!response.ok) process.exit(1);
+            return response.json();
+          }).then(body => process.exit(body.status === 'healthy' ? 0 : 1)).catch(() => process.exit(1));
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 20s
+    networks:
+      backend: {}
+      firecrawl-doh: {}
+
+  api:
+    # The upstream Compose publishes api directly. Reset that port so a web
+    # page cannot bypass the BFF through Firecrawl's permissive CORS policy.
+    ports: !reset []
+    build:
+      args:
+        # up.sh obtains this value from the already verified vendor checkout.
+        # The fallback keeps non-build Compose commands usable; up.sh rejects
+        # and runtime-verifies any image that does not contain the real SHA.
+        GIT_SHA: ${FIRECRAWL_GIT_SHA:-unknown}
+    environment:
+      USE_DB_AUTHENTICATION: "false"
+      ALLOW_LOCAL_WEBHOOKS: "false"
+    depends_on:
+      firecrawl-doh-proxy:
+        condition: service_healthy
+      playwright-service:
+        condition: service_healthy
+    networks:
+      backend: {}
+      crawler-console-net:
+        aliases:
+          - firecrawl-api
+      firecrawl-doh: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error "http://127.0.0.1:$${PORT}/v0/health/readiness" >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    dns:
+      - ${FIRECRAWL_DOH_PROXY_IP:-172.30.53.53}
+
+  firecrawl-doh-proxy:
+    image: cloudflare/cloudflared@sha256:803b17adb5326a38ce397b9c9f374289ad290ee5526d204b5879a1423b6f5c3e
+    command:
+      - proxy-dns
+      - --address
+      - 0.0.0.0
+      - --port
+      - "53"
+      - --upstream
+      - ${FIRECRAWL_DOH_UPSTREAM:-https://dns.google/dns-query}
+      - --bootstrap
+      - ${FIRECRAWL_DOH_BOOTSTRAP:-https://8.8.8.8/dns-query}
+    networks:
+      firecrawl-doh:
+        ipv4_address: ${FIRECRAWL_DOH_PROXY_IP:-172.30.53.53}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - cloudflared
+        - --version
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  foundationdb-init:
+    # The pinned upstream command does not recognize FoundationDB 7.3.63's
+    # exact idempotent response. Accept only that confirmed response; every
+    # other fdbcli failure retains its original non-zero exit status.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        sleep 5
+        out="$$(fdbcli -C /var/fdb/fdb.cluster --exec 'configure new single ssd' 2>&1)"
+        status="$$?"
+        if [ "$$status" -eq 0 ]; then
+          printf '%s\n' "$$out"
+          exit 0
+        fi
+        if [ "$$out" = "ERROR: Database already exists! To change configuration, don't say \`new'" ]; then
+          printf '%s\n' 'FoundationDB database already exists; keeping its current configuration.'
+          exit 0
+        fi
+        printf '%s\n' "$$out" >&2
+        exit "$$status"
+
+  firecrawl-debug-proxy:
+    image: nginx:1.29.8-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FIRECRAWL_HOST_PORT:-127.0.0.1:3002}:8080"
+    volumes:
+      - ../../infra/firecrawl-debug-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - backend
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "wget --quiet --header='X-Crawler-Console-Debug: 1' --output-document=/dev/null http://127.0.0.1:8080/v0/health/readiness"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+networks:
+  firecrawl-doh:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${FIRECRAWL_DOH_SUBNET:-172.30.53.0/24}
+  crawler-console-net:
+    external: true
+    name: crawler-console-net

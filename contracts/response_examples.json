@@ -1,0 +1,68 @@
+{
+  "health": {
+    "success": true,
+    "data": {
+      "api": "ok",
+      "firecrawl": "ok",
+      "firecrawlVersion": "v2.11.162",
+      "checkedAt": "2026-08-12T00:00:00Z"
+    }
+  },
+  "scrape": {
+    "success": true,
+    "data": {
+      "markdown": "# Example Domain\n\nThis domain is for use in illustrative examples.",
+      "html": null,
+      "links": [
+        "https://www.iana.org/domains/example"
+      ],
+      "metadata": {
+        "title": "Example Domain",
+        "description": null,
+        "sourceUrl": "https://example.com",
+        "statusCode": 200,
+        "language": "en"
+      }
+    }
+  },
+  "map": {
+    "success": true,
+    "data": {
+      "links": [
+        {
+          "url": "https://example.com",
+          "title": "Example Domain",
+          "description": null
+        }
+      ],
+      "count": 1
+    }
+  },
+  "crawlStart": {
+    "success": true,
+    "data": {
+      "id": "018f-example-job",
+      "statusUrl": "/api/crawls/018f-example-job"
+    }
+  },
+  "crawlStatus": {
+    "success": true,
+    "data": {
+      "id": "018f-example-job",
+      "status": "scraping",
+      "total": 3,
+      "completed": 1,
+      "next": null,
+      "pages": []
+    }
+  },
+  "error": {
+    "success": false,
+    "error": {
+      "code": "URL_NOT_ALLOWED",
+      "message": "该地址指向本机或私有网络，当前配置不允许抓取。",
+      "details": null,
+      "traceId": "00-example-trace"
+    }
+  }
+}

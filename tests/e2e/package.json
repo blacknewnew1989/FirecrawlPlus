@@ -1,0 +1,17 @@
+{
+  "name": "local-web-data-console-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test ui.spec.ts",
+    "test:ui:safety": "playwright test ui-safety.spec.ts",
+    "test:ui:workflows": "playwright test ui-workflows.spec.ts",
+    "test:release:chrome": "PW_CHANNEL=chrome playwright test",
+    "test:release:edge": "PW_CHANNEL=msedge playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}

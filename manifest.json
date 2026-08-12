@@ -1,0 +1,42 @@
+{
+  "name": "firecrawl-local-console-codex-devpack",
+  "version": "1.0.0",
+  "generatedDate": "2026-08-12",
+  "targetFirecrawlVersion": "v2.11.162",
+  "language": "zh-CN",
+  "mainAgent": "A0",
+  "subAgents": [
+    "A1-INFRA",
+    "A2-BACKEND",
+    "A3-FRONTEND",
+    "A4-QA-DOCS"
+  ],
+  "auth": "none",
+  "files": [
+    "AGENTS.md",
+    "README_FIRST.md",
+    "START_PROMPT.txt",
+    "agents/A0_MASTER.md",
+    "agents/A1_INFRA.md",
+    "agents/A2_BACKEND.md",
+    "agents/A3_FRONTEND.md",
+    "agents/A4_QA_DOCS.md",
+    "contracts/TARGET_REPO_TREE.txt",
+    "contracts/env.example",
+    "contracts/firecrawl_requests.http",
+    "contracts/openapi.yaml",
+    "contracts/response_examples.json",
+    "coordination/DECISION_LOG.md",
+    "coordination/FILE_OWNERSHIP.md",
+    "coordination/HANDOFF_TEMPLATE.md",
+    "coordination/TASK_BOARD.md",
+    "docs/01_PRD.md",
+    "docs/02_ARCHITECTURE.md",
+    "docs/03_API_AND_DATA_CONTRACT.md",
+    "docs/04_UI_UX_SPEC.md",
+    "docs/05_DEPLOYMENT.md",
+    "docs/06_TEST_AND_ACCEPTANCE.md",
+    "docs/07_PARALLEL_DEVELOPMENT.md",
+    "docs/08_NON_GOALS_AND_GUARDRAILS.md"
+  ]
+}

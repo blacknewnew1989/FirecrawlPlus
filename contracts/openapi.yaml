@@ -1,0 +1,510 @@
+openapi: 3.1.0
+info:
+  title: Local Web Data Console API
+  version: 1.0.1
+  description: >-
+    Local trusted-network BFF for a self-hosted Firecrawl instance.
+    This API intentionally has no user authentication or authorization in v1.
+  license:
+    name: Private local project
+    identifier: LicenseRef-Private
+servers:
+  - url: /
+security: []
+paths:
+  /api/health/live:
+    get:
+      summary: Check backend process liveness
+      operationId: getLiveness
+      responses:
+        '200':
+          description: Backend is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '502':
+          $ref: '#/components/responses/BackendUnavailable'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+        '504':
+          $ref: '#/components/responses/BackendUnavailable'
+  /api/health:
+    get:
+      summary: Check backend and Firecrawl status
+      operationId: getHealth
+      responses:
+        '200':
+          description: Current service status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '502':
+          $ref: '#/components/responses/BackendUnavailable'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+        '504':
+          $ref: '#/components/responses/BackendUnavailable'
+  /api/scrape:
+    post:
+      summary: Scrape one public web page
+      operationId: scrapePage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScrapeRequest'
+      responses:
+        '200':
+          description: Scrape completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScrapeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/UrlNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '502':
+          $ref: '#/components/responses/UpstreamFailure'
+        '503':
+          $ref: '#/components/responses/UpstreamUnavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /api/map:
+    post:
+      summary: Discover URLs from a website
+      operationId: mapWebsite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapRequest'
+      responses:
+        '200':
+          description: Map completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/UrlNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '502':
+          $ref: '#/components/responses/UpstreamFailure'
+        '503':
+          $ref: '#/components/responses/UpstreamUnavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /api/crawls:
+    post:
+      summary: Start a bounded website crawl
+      operationId: startCrawl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrawlStartRequest'
+      responses:
+        '200':
+          description: Crawl accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlStartResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/UrlNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '502':
+          $ref: '#/components/responses/UpstreamFailure'
+        '503':
+          $ref: '#/components/responses/UpstreamUnavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /api/crawls/{id}:
+    get:
+      summary: Get crawl status and available pages
+      operationId: getCrawlStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{1,128}$'
+      responses:
+        '200':
+          description: Crawl status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '502':
+          $ref: '#/components/responses/UpstreamFailure'
+        '503':
+          $ref: '#/components/responses/UpstreamUnavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+components:
+  responses:
+    BadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UrlNotAllowed:
+      description: URL points to a disallowed network location
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: Request body exceeds the 64 KiB application limit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: API route or crawl job was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    MethodNotAllowed:
+      description: HTTP method is not supported for this API route
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnsupportedMediaType:
+      description: Request Content-Type is not application/json
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    BackendUnavailable:
+      description: The reverse proxy cannot reach the Backend
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UpstreamFailure:
+      description: Firecrawl or the target website returned a failure
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UpstreamUnavailable:
+      description: Firecrawl is unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UpstreamTimeout:
+      description: Firecrawl request timed out
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    LiveResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [status]
+          properties:
+            status:
+              const: ok
+    HealthResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          $ref: '#/components/schemas/HealthData'
+    HealthData:
+      type: object
+      required: [api, firecrawl, firecrawlVersion, checkedAt]
+      properties:
+        api:
+          type: string
+          enum: [ok]
+        firecrawl:
+          type: string
+          enum: [ok, unavailable]
+        firecrawlVersion:
+          type: string
+          example: v2.11.162
+        checkedAt:
+          type: string
+          format: date-time
+    ScrapeRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        formats:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          default: [markdown, links]
+          items:
+            type: string
+            enum: [markdown, html, links]
+        onlyMainContent:
+          type: boolean
+          default: true
+        timeoutMs:
+          type: integer
+          minimum: 5000
+          maximum: 60000
+          default: 60000
+        maxAgeMs:
+          type: integer
+          minimum: 0
+          maximum: 604800000
+          default: 300000
+    ScrapeResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          $ref: '#/components/schemas/PageDocument'
+    MapRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        search:
+          type: [string, 'null']
+          maxLength: 200
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          default: 500
+    MapResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [links, count]
+          properties:
+            links:
+              type: array
+              items:
+                $ref: '#/components/schemas/MapLink'
+            count:
+              type: integer
+              minimum: 0
+    CrawlStartRequest:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 50
+        maxDiscoveryDepth:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 2
+        maxConcurrency:
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 2
+        includePaths:
+          $ref: '#/components/schemas/PathRules'
+        excludePaths:
+          $ref: '#/components/schemas/PathRules'
+        onlyMainContent:
+          type: boolean
+          default: true
+    CrawlStartResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          type: object
+          required: [id, statusUrl]
+          properties:
+            id:
+              type: string
+            statusUrl:
+              type: string
+    CrawlStatusResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          const: true
+        data:
+          $ref: '#/components/schemas/CrawlStatusData'
+    CrawlStatusData:
+      type: object
+      required: [id, status, total, completed, pages]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [queued, scraping, completed, failed, cancelled]
+        total:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+        next:
+          type: [string, 'null']
+        error:
+          type: [string, 'null']
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageDocument'
+    PageDocument:
+      type: object
+      required: [links, metadata]
+      properties:
+        markdown:
+          type: [string, 'null']
+        html:
+          type: [string, 'null']
+        links:
+          type: array
+          items:
+            type: string
+            format: uri-reference
+        metadata:
+          $ref: '#/components/schemas/PageMetadata'
+    PageMetadata:
+      type: object
+      required: [sourceUrl]
+      properties:
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        sourceUrl:
+          type: string
+        statusCode:
+          type: [integer, 'null']
+        language:
+          type: [string, 'null']
+    MapLink:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+    PathRules:
+      type: array
+      maxItems: 20
+      default: []
+      items:
+        type: string
+        maxLength: 200
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          const: false
+        error:
+          $ref: '#/components/schemas/ApiError'
+    ApiError:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - INVALID_URL
+            - URL_NOT_ALLOWED
+            - FIRECRAWL_UNAVAILABLE
+            - FIRECRAWL_REJECTED
+            - TARGET_FETCH_FAILED
+            - REQUEST_TIMEOUT
+            - CRAWL_NOT_FOUND
+            - UPSTREAM_INVALID_RESPONSE
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - UNSUPPORTED_MEDIA_TYPE
+            - BACKEND_UNAVAILABLE
+            - INTERNAL_ERROR
+        message:
+          type: string
+        details:
+          type: [object, array, string, 'null']
+        traceId:
+          type: string
